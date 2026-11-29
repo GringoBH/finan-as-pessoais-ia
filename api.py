@@ -18,9 +18,12 @@ from seguranca import (checar_limite, registrar_evento, limpar_eventos, ip_do_pe
                        enviar_email, html_codigo, email_configurado, pode_usar_ia, CODIGO_VALIDADE_MIN, CODIGO_TENTATIVAS)
 
 app = FastAPI()
+# Sites autorizados a usar a API. Para adicionar o novo endereço, defina ORIGENS_EXTRA no Render
+# (vários separados por vírgula, ex: https://minhas-financas.pages.dev)
+ORIGENS = ["https://gringobh.github.io"] + [o.strip().rstrip("/") for o in os.environ.get("ORIGENS_EXTRA", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://gringobh.github.io"],
+    allow_origins=ORIGENS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
