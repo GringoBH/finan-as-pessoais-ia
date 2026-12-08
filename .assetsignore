@@ -1,0 +1,18 @@
+# Ficheiros que NÃO devem ficar públicos no site (só index.html, manifest, ícones e service worker)
+*.py
+*.txt
+*.md
+*.iml
+*.yml
+*.jsonc
+*.ini
+.git
+.github
+.gitignore
+.assetsignore
+.env
+.venv
+tests
+backups
+__pycache__
+financas.db
