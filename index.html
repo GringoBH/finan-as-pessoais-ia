@@ -277,6 +277,11 @@
   .linha-orc .trilho i { display: block; height: 100%; background: var(--verde); border-radius: 4px; min-width: 0; }
   .linha-orc .trilho i.alerta { background: var(--ouro); }
   .linha-orc .trilho i.estourou { background: var(--perigo); }
+  .faixa-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; margin-bottom: 12px; border-radius: var(--raio); background: #fff4d6; color: #5a4300; border: 1px solid #ecd58a; font-size: .9rem; }
+  .faixa-demo[hidden] { display: none; }
+  .faixa-demo span { flex: 1 1 220px; }
+  .faixa-demo button { width: auto; padding: 7px 12px; font-size: .85rem; }
+  [data-tema="escuro"] .faixa-demo { background: #3a3014; color: #f1dfa6; border-color: #6b5a22; }
   .faixa-offline { padding: 9px 14px; margin-bottom: 12px; border-radius: var(--raio); background: #e8ecef; color: #26333b; border: 1px solid #c5cdd3; font-size: .9rem; }
   .faixa-offline.sync { background: #dff3e8; color: #064e3b; border-color: #a9d9bf; }
   [data-tema="escuro"] .faixa-offline { background: #263038; color: #d7e0e6; border-color: #3b4852; }
@@ -559,6 +564,7 @@
       <div class="ini-botoes">
         <button type="button" class="btn-ouro" id="iniCriar">Criar conta grátis</button>
         <button type="button" class="btn-contorno" id="iniEntrar">Já tenho conta</button>
+        <button type="button" class="btn-contorno" id="iniDemo">Experimentar sem conta</button>
       </div>
       <p class="ini-nota">Funciona no celular e no computador. Dá para instalar como app.</p>
     </div>
@@ -591,7 +597,7 @@
     <label class="campo">Usuário<input id="loginUser" autocomplete="username" autocapitalize="none"></label>
     <label class="campo">Senha<input id="loginSenha" type="password" autocomplete="current-password"></label>
     <button id="btnEntrar" class="btn-primario" type="button">Entrar</button>
-    <p class="troca">Não tem conta? <a class="link" id="irCadastro">Criar conta</a> · <a class="link" id="irRecuperar">Esqueci a senha</a></p>
+    <p class="troca">Não tem conta? <a class="link" id="irCadastro">Criar conta</a> · <a class="link" id="irRecuperar">Esqueci a senha</a> · <a class="link" id="loginDemo">Experimentar sem conta</a></p>
     <p class="troca pequeno"><a class="link" data-legal="termos">Termos de Uso</a> · <a class="link" data-legal="privacidade">Privacidade</a></p>
     <p id="erroLogin" class="erro"></p>
   </section>
@@ -630,6 +636,11 @@
 
   <!-- App -->
   <div id="telaApp" hidden>
+    <div id="faixaDemo" class="faixa-demo" hidden role="status">
+        <span><strong>Modo demonstração.</strong> Dados fictícios, nada é guardado e a categoria é simulada.</span>
+        <button type="button" id="demoCriar" class="btn-ouro">Criar conta grátis</button>
+        <button type="button" id="demoSair" class="btn-contorno">Sair da demo</button>
+      </div>
 
     <form id="form" class="folha novo" autocomplete="off">
       <label class="campo c-desc">Descrição<input id="texto" required maxlength="120" placeholder="ex: café, metro, supermercado"></label>
@@ -1440,8 +1451,130 @@ function avisar(msg, tipo = "ok", acao = null) {
   clearTimeout(tAviso); tAviso = setTimeout(() => { a.hidden = true; }, acao ? 8000 : 5000);
 }
 
+/* ============ Modo demonstração (sem conta, sem servidor, sem IA) ============ */
+const emDemo = () => localStorage.getItem("token") === "demo";
+let demoDados = null;
+const DEMO_CATS = [
+  ["Mercado", ["supermercado", "pingo doce", "continente", "lidl", "mercado", "talho"]],
+  ["Comida", ["cafe", "pastel", "restaurante", "almoco", "jantar", "pizza", "padaria", "lanche", "hamburguer", "sushi"]],
+  ["Transporte", ["metro", "uber", "bolt", "autocarro", "comboio", "gasolina", "passe", "taxi"]],
+  ["Moradia", ["renda", "aluguer", "aluguel", "condominio"]],
+  ["Contas", ["luz", "agua", "internet", "netflix", "spotify", "telemovel", "gas"]],
+  ["Saúde", ["farmacia", "medico", "dentista", "consulta"]],
+  ["Lazer", ["cinema", "bar", "jogo", "concerto", "ginasio", "viagem"]],
+  ["Compras", ["roupa", "zara", "amazon", "sapatilhas", "presente"]],
+  ["Educação", ["curso", "livro", "propinas", "escola"]],
+];
+function demoCategoria(texto) {
+  const t = semAcento(texto);
+  for (const [cat, palavras] of DEMO_CATS) if (palavras.some((p) => t.includes(p))) return cat;
+  return "Outros";
+}
+function demoIso(diasAtras, hora) {
+  const d = new Date(); d.setUTCDate(d.getUTCDate() - diasAtras);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${hora}`;
+}
+function demoCriar() {
+  const base = [
+    [0, "09:12:00", "Café e pastel de nata", 2.9, "Comida"], [0, "13:05:00", "Almoço no restaurante", 11.5, "Comida"],
+    [1, "18:40:00", "Supermercado Pingo Doce", 42.37, "Mercado"], [1, "08:20:00", "Metro", 1.8, "Transporte"],
+    [2, "21:15:00", "Cinema", 8.5, "Lazer"], [3, "19:00:00", "Jantar pizza", 24.0, "Comida"],
+    [4, "10:30:00", "Farmácia", 14.2, "Saúde"], [5, "17:50:00", "Passe mensal", 40.0, "Transporte"],
+    [6, "12:10:00", "Uber", 7.6, "Transporte"], [7, "20:00:00", "Netflix", 7.99, "Contas"],
+    [8, "18:15:00", "Mercado Lidl", 36.9, "Mercado"], [9, "13:30:00", "Almoço", 9.8, "Comida"],
+    [10, "16:00:00", "Livro de Python", 22.9, "Educação"], [12, "19:45:00", "Internet", 29.99, "Contas"],
+    [14, "11:20:00", "Roupa Zara", 39.99, "Compras"], [15, "15:10:00", "Café", 1.4, "Comida"],
+    [17, "18:30:00", "Supermercado Continente", 58.1, "Mercado"], [20, "21:00:00", "Bar com amigos", 18.0, "Lazer"],
+    [24, "09:00:00", "Renda", 650.0, "Moradia"], [27, "18:20:00", "Luz", 41.3, "Contas"],
+    [31, "12:40:00", "Almoço", 10.5, "Comida"], [35, "17:00:00", "Mercado", 47.6, "Mercado"],
+    [40, "20:30:00", "Concerto", 35.0, "Lazer"], [45, "09:00:00", "Renda", 650.0, "Moradia"],
+  ];
+  return {
+    prox: 100,
+    despesas: base.map(([dias, hora, descricao, valor, categoria], i) =>
+      ({ id: i + 1, descricao, valor, moeda: "EUR", categoria, data_hora: demoIso(dias, hora) })),
+    lixeira: [],
+    orcamentos: [{ categoria: "Comida", limite: 120, moeda: "EUR" }, { categoria: "Mercado", limite: 200, moeda: "EUR" },
+                 { categoria: "Lazer", limite: 60, moeda: "EUR" }],
+    recorrentes: [
+      { id: 1, descricao: "Renda", valor: 650, moeda: "EUR", categoria: "Moradia", frequencia: "mensal", proxima: demoIso(-6, "00:00:00").slice(0, 10), ativo: true, fim: null, encerrado: false },
+      { id: 2, descricao: "Netflix", valor: 7.99, moeda: "EUR", categoria: "Contas", frequencia: "mensal", proxima: demoIso(-20, "00:00:00").slice(0, 10), ativo: true, fim: null, encerrado: false },
+    ],
+    moeda: "EUR", lixeiraDias: 30,
+    prefs: { tema: "auto", por_pagina: 25, aba_inicial: "registros", formato_data: "dmy", semana_inicio: "seg" },
+  };
+}
+async function chamarDemo(caminho, opcoes = {}) {
+  if (!demoDados) demoDados = demoCriar();
+  const D = demoDados;
+  const metodo = (opcoes.method || "GET").toUpperCase();
+  const corpo = opcoes.body ? JSON.parse(opcoes.body) : {};
+  const id = Number((caminho.match(/\/(\d+)/) || [])[1]);
+  const indisponivel = () => { throw new Error("Indisponível na demonstração. Crie uma conta para usar esta função."); };
+  if (caminho === "/me" && metodo === "GET") {
+    return { login: "demo", nome: "Visitante", foto: null, preferencias: { ...D.prefs }, email: null, email_verificado: false,
+      email_ativo: false, is_admin: false, lixeira_dias: D.lixeiraDias, moeda: D.moeda,
+      moedas: ["EUR", "BRL", "USD", "GBP"], moedas_padrao: ["EUR", "BRL", "USD", "GBP"],
+      categorias: ["Comida", "Mercado", "Transporte", "Moradia", "Contas", "Saúde", "Lazer", "Compras", "Educação", "Outros"] };
+  }
+  if (caminho === "/cotacoes") return { base: "EUR", data: chaveDia(new Date()), taxas: { EUR: 1, BRL: 6.2, USD: 1.09, GBP: 0.84 } };
+  if (caminho === "/despesas" && metodo === "GET") return D.despesas.map((d) => ({ ...d }));
+  if (caminho === "/despesas" && metodo === "POST") {
+    const categoria = corpo.categoria || demoCategoria(corpo.texto);
+    const agora = new Date();
+    const hora = `${pad(agora.getUTCHours())}:${pad(agora.getUTCMinutes())}:${pad(agora.getUTCSeconds())}`;
+    D.despesas.push({ id: D.prox++, descricao: corpo.texto, valor: corpo.valor, moeda: corpo.moeda || D.moeda, categoria,
+      data_hora: `${corpo.data || chaveDia(agora)}T${hora}` });
+    return { descricao: corpo.texto, valor: corpo.valor, moeda: corpo.moeda || D.moeda, categoria };
+  }
+  if (/^\/despesas\/\d+$/.test(caminho) && metodo === "PUT") {
+    const d = D.despesas.find((x) => x.id === id);
+    if (!d) throw new Error("Despesa não encontrada");
+    const mudou = corpo.texto !== d.descricao;
+    d.categoria = corpo.categoria || (mudou ? demoCategoria(corpo.texto) : d.categoria);
+    d.descricao = corpo.texto; d.valor = corpo.valor; d.moeda = corpo.moeda || d.moeda;
+    if (corpo.data) d.data_hora = `${corpo.data}T${d.data_hora.split("T")[1]}`;
+    return { ok: true, categoria: d.categoria };
+  }
+  if (/^\/despesas\/\d+$/.test(caminho) && metodo === "DELETE") {
+    const i = D.despesas.findIndex((x) => x.id === id);
+    if (i >= 0) {
+      const [d] = D.despesas.splice(i, 1);
+      const exp = new Date(); exp.setUTCDate(exp.getUTCDate() + D.lixeiraDias);
+      D.lixeira.push({ ...d, apagado_em: new Date().toISOString(), expira_em: exp.toISOString() });
+    }
+    return { ok: true };
+  }
+  if (caminho === "/lixeira" && metodo === "GET") return D.lixeira.map((d) => ({ ...d }));
+  if (caminho === "/lixeira" && metodo === "DELETE") { D.lixeira = []; return { ok: true }; }
+  if (/^\/lixeira\/\d+\/restaurar$/.test(caminho)) {
+    const i = D.lixeira.findIndex((x) => x.id === id);
+    if (i >= 0) { const { apagado_em, expira_em, ...d } = D.lixeira.splice(i, 1)[0]; D.despesas.push(d); }
+    return { ok: true };
+  }
+  if (/^\/lixeira\/\d+$/.test(caminho) && metodo === "DELETE") { D.lixeira = D.lixeira.filter((x) => x.id !== id); return { ok: true }; }
+  if (caminho === "/orcamentos" && metodo === "GET") return D.orcamentos.map((o) => ({ ...o }));
+  if (caminho === "/orcamentos" && metodo === "PUT") {
+    D.orcamentos = D.orcamentos.filter((o) => o.categoria !== corpo.categoria);
+    if (corpo.limite) D.orcamentos.push({ categoria: corpo.categoria, limite: corpo.limite, moeda: D.moeda });
+    return { ok: true };
+  }
+  if (caminho === "/recorrentes" && metodo === "GET") return D.recorrentes.map((r) => ({ ...r }));
+  if (caminho === "/me/moeda" && metodo === "PUT") { D.moeda = corpo.moeda; return { ok: true, moeda: D.moeda }; }
+  if (caminho === "/me/lixeira" && metodo === "PUT") { D.lixeiraDias = corpo.dias; return { ok: true }; }
+  if (caminho === "/me/preferencias" && metodo === "PUT") { Object.assign(D.prefs, corpo); return { ok: true, preferencias: { ...D.prefs } }; }
+  return indisponivel();  // gastos fixos (criar/editar), perfil, senha, email, push, admin…
+}
+function atualizarFaixaDemo() { $("faixaDemo").hidden = !emDemo(); }
+function entrarDemo() {
+  demoDados = null;
+  try { localStorage.setItem("token", "demo"); } catch (e) {}
+  iniciar();
+}
+
 /* ============ API ============ */
 async function chamar(caminho, opcoes = {}) {
+  if (emDemo()) return chamarDemo(caminho, opcoes);
   let r;
   try {
     r = await fetch(API_URL + caminho, {
@@ -1550,6 +1683,8 @@ function mostrarTela(nome) {
 }
 
 function iniciar() {
+  if (!localStorage.getItem("token") && location.hash === "#demo") { demoDados = null; try { localStorage.setItem("token", "demo"); } catch (e) {} }
+  atualizarFaixaDemo();
   if (localStorage.getItem("token")) {
     $("data").value = chaveDia(new Date());
     mostrarTela("app");
@@ -1567,7 +1702,9 @@ function iniciar() {
 
 function sair() {
   const tokenAntigo = localStorage.getItem("token");
-  if (tokenAntigo) desinscreverPush(tokenAntigo);
+  if (tokenAntigo && tokenAntigo !== "demo") desinscreverPush(tokenAntigo);
+  demoDados = null;
+  if (location.hash === "#demo") history.replaceState(null, "", location.pathname + location.search);
   localStorage.removeItem("token");
   limparCache();
   estado.despesas = [];
@@ -1608,6 +1745,10 @@ $("irCadastro").addEventListener("click", () => mostrarTela("cadastro"));
 $("iniCriar").addEventListener("click", () => mostrarTela("cadastro"));
 $("iniCriar2").addEventListener("click", () => { mostrarTela("cadastro"); window.scrollTo(0, 0); });
 $("iniEntrar").addEventListener("click", () => mostrarTela("login"));
+$("iniDemo").addEventListener("click", entrarDemo);
+$("loginDemo").addEventListener("click", entrarDemo);
+$("demoSair").addEventListener("click", () => sair());
+$("demoCriar").addEventListener("click", () => { sair(); mostrarTela("cadastro"); window.scrollTo(0, 0); });
 $("irLogin").addEventListener("click", () => mostrarTela("login"));
 $("irRecuperar").addEventListener("click", () => {
   mostrarTela("recuperar");
