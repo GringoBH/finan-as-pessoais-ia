@@ -16,3 +16,4 @@ tests
 backups
 __pycache__
 financas.db
+docs
