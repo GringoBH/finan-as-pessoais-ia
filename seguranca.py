@@ -80,17 +80,30 @@ def html_codigo(titulo: str, codigo: str) -> str:
             f"<p>Vale por {CODIGO_VALIDADE_MIN} minutos. Se não foi você, ignore este email.</p></div>")
 
 # ---------------------------------------------------------------------------
-# Limite diário de classificações da IA por usuário
+# Limites diários da IA: por usuário e global (protege o gasto na OpenAI)
+# Ajustáveis no Render com IA_LIMITE_USUARIO e IA_LIMITE_GLOBAL.
+# Contadores em memória: reiniciam se o servidor reiniciar (o limite de gasto na OpenAI é o travão final).
 # ---------------------------------------------------------------------------
-IA_LIMITE_DIA = 150
+def _inteiro_env(nome: str, padrao: int) -> int:
+    try:
+        return max(0, int(os.getenv(nome, padrao)))
+    except ValueError:
+        return padrao
+
+IA_LIMITE_DIA = _inteiro_env("IA_LIMITE_USUARIO", 30)
+IA_LIMITE_GLOBAL = _inteiro_env("IA_LIMITE_GLOBAL", 500)
 _uso_ia: dict[int, tuple[date, int]] = {}
+_uso_ia_global: list = [date.today(), 0]
 
 def pode_usar_ia(usuario_id: int) -> bool:
     hoje = date.today()
+    if _uso_ia_global[0] != hoje:
+        _uso_ia_global[0], _uso_ia_global[1] = hoje, 0
     dia, n = _uso_ia.get(usuario_id, (hoje, 0))
     if dia != hoje:
         n = 0
-    if n >= IA_LIMITE_DIA:
+    if n >= IA_LIMITE_DIA or _uso_ia_global[1] >= IA_LIMITE_GLOBAL:
         return False
     _uso_ia[usuario_id] = (hoje, n + 1)
+    _uso_ia_global[1] += 1
     return True
